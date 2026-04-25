@@ -1,49 +1,70 @@
-# AGENTS.md
+# WRC Comedy Web Prototype
 
-![AGENTS.md logo](./public/og.png)
+Next.js Pages Router web surface for West River Comedy Club. The root app owns
+the public pitch page, guest QR drink ordering flow, and bartender order
+dashboard. The nested `wrcapp/` repo owns the native app, shared Kotlin models,
+and Supabase schema migrations.
 
-[AGENTS.md](https://agents.md) is a simple, open format for guiding coding agents.
+## Local Development
 
-Think of AGENTS.md as a README for agents: a dedicated, predictable place
-to provide context and instructions to help AI coding agents work on your project.
+Install dependencies:
 
-Below is a minimal example of an AGENTS.md file:
-
-```markdown
-# Sample AGENTS.md file
-
-## Dev environment tips
-- Use `pnpm dlx turbo run where <project_name>` to jump to a package instead of scanning with `ls`.
-- Run `pnpm install --filter <project_name>` to add the package to your workspace so Vite, ESLint, and TypeScript can see it.
-- Use `pnpm create vite@latest <project_name> -- --template react-ts` to spin up a new React + Vite package with TypeScript checks ready.
-- Check the name field inside each package's package.json to confirm the right name—skip the top-level one.
-
-## Testing instructions
-- Find the CI plan in the .github/workflows folder.
-- Run `pnpm turbo run test --filter <project_name>` to run every check defined for that package.
-- From the package root you can just call `pnpm test`. The commit should pass all tests before you merge.
-- To focus on one step, add the Vitest pattern: `pnpm vitest run -t "<test name>"`.
-- Fix any test or type errors until the whole suite is green.
-- After moving files or changing imports, run `pnpm lint --filter <project_name>` to be sure ESLint and TypeScript rules still pass.
-- Add or update tests for the code you change, even if nobody asked.
-
-## PR instructions
-- Title format: [<project_name>] <Title>
-- Always run `pnpm lint` and `pnpm test` before committing.
+```bash
+pnpm install
 ```
 
-## Website
+Start the Next dev server:
 
-This repository also includes a basic Next.js website hosted at https://agents.md/
-that explains the project’s goals in a simple way, and featuring some examples.
+```bash
+pnpm run dev
+```
 
-### Running the app locally
-1. Install dependencies:
-   ```bash
-   pnpm install
-   ```
-2. Start the development server:
-   ```bash
-   pnpm run dev
-   ```
-3. Open your browser and go to http://localhost:3000
+Open:
+
+- Public site: `http://localhost:3000`
+- Guest drink ordering demo: `http://localhost:3000/order/wrc-t01-a8k2`
+- Staff order dashboard: `http://localhost:3000/staff/orders`
+
+Do not run `pnpm build` during agent sessions. Use the dev server for browser
+testing and hot reload.
+
+## Validation
+
+```bash
+pnpm lint
+```
+
+The lint command intentionally runs `tsc --noEmit` because `next lint` is no
+longer available in the Next 16 CLI.
+
+## Silent Ordering
+
+The silent ordering MVP lets a guest scan a table QR code, pick drinks, add an
+optional note, and submit the order without interrupting the show. Staff view the
+order queue in a simple dashboard and manually process payment in the venue POS.
+
+Routes:
+
+- `/order/[tableCode]` guest ordering page
+- `/staff/orders` bartender dashboard
+- `/api/order/[tableCode]` guest table context and order creation
+- `/api/staff/login` and `/api/staff/logout`
+- `/api/staff/orders` and `/api/staff/orders/[orderId]`
+
+Demo table codes:
+
+- `wrc-t01-a8k2`
+- `wrc-t02-f4m7`
+- `wrc-t03-j9p1`
+- `wrc-t04-r6x5`
+- `wrc-bar-n3q8`
+
+When Supabase credentials are not configured in development, the app
+automatically uses an in-memory demo store with seeded WRC tables and drinks.
+Leave the staff PIN blank in demo mode.
+
+For production-like local testing, copy `.env.local.example` to `.env.local` and
+set the required Supabase and staff session values.
+
+See [docs/silent-ordering.md](docs/silent-ordering.md) for architecture,
+validation rules, and production notes.
