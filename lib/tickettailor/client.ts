@@ -113,10 +113,38 @@ export async function getTicketTailorShowsPayload({
 }
 
 async function fetchLiveShows(limit: number) {
+  const data = await fetchTicketTailorEvents(limit, true).catch((error) => {
+    if (
+      error instanceof TicketTailorFetchError &&
+      (error.statusCode === 400 || error.statusCode === 422)
+    ) {
+      return fetchTicketTailorEvents(limit, false);
+    }
+
+    throw error;
+  });
+  const now = Date.now();
+
+  return data
+    .filter(isPublishedEvent)
+    .map(normalizeTicketTailorEvent)
+    .filter((show): show is TicketTailorShow => Boolean(show))
+    .filter((show) => new Date(show.startIso).getTime() >= now)
+    .sort(
+      (left, right) =>
+        new Date(left.startIso).getTime() - new Date(right.startIso).getTime()
+    )
+    .slice(0, clampLimit(limit, 100));
+}
+
+async function fetchTicketTailorEvents(limit: number, includeFilters: boolean) {
   const url = new URL(`${TICKETTAILOR_BASE_URL}/events`);
   url.searchParams.set("limit", String(clampLimit(limit, 100)));
-  url.searchParams.set("sort", "date");
-  url.searchParams.set("status", "published");
+
+  if (includeFilters) {
+    url.searchParams.set("sort", "date");
+    url.searchParams.set("status", "published");
+  }
 
   const response = await fetch(url, {
     headers: {
@@ -128,22 +156,17 @@ async function fetchLiveShows(limit: number) {
   });
 
   if (!response.ok) {
-    throw new Error(`TicketTailor returned ${response.status}`);
+    throw new TicketTailorFetchError(response.status);
   }
 
   const payload = asRecord(await response.json());
-  const data = Array.isArray(payload?.data) ? payload.data : [];
-  const now = Date.now();
+  return Array.isArray(payload?.data) ? payload.data : [];
+}
 
-  return data
-    .map(normalizeTicketTailorEvent)
-    .filter((show): show is TicketTailorShow => Boolean(show))
-    .filter((show) => new Date(show.startIso).getTime() >= now)
-    .sort(
-      (left, right) =>
-        new Date(left.startIso).getTime() - new Date(right.startIso).getTime()
-    )
-    .slice(0, clampLimit(limit, 100));
+class TicketTailorFetchError extends Error {
+  constructor(readonly statusCode: number) {
+    super(`TicketTailor returned ${statusCode}`);
+  }
 }
 
 function normalizeTicketTailorEvent(value: unknown): TicketTailorShow | null {
@@ -189,6 +212,21 @@ function normalizeTicketTailorEvent(value: unknown): TicketTailorShow | null {
     isSoldOut: !ticketsAvailable,
     ticketsAvailable,
   };
+}
+
+function isPublishedEvent(value: unknown) {
+  const event = asRecord(value);
+  const status =
+    readString(event, "status") ||
+    readString(event, "event_status") ||
+    readString(event, "publication_status");
+
+  return (
+    !status ||
+    status === "published" ||
+    status === "live" ||
+    status === "open"
+  );
 }
 
 function buildPreviewShows(limit: number) {
