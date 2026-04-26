@@ -6,8 +6,10 @@ import {
 } from "@/lib/silent-ordering/supabase";
 
 function sendError(res: NextApiResponse, error: unknown) {
+  console.error("[silent-ordering] order API error", error);
+
   if (error instanceof OrderingApiError) {
-    return res.status(error.statusCode).json({ error: error.message });
+    return res.status(error.statusCode).json({ error: error.publicMessage });
   }
 
   return res.status(500).json({ error: "Silent ordering request failed." });

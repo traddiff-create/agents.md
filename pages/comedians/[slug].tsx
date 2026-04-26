@@ -1,31 +1,16 @@
 import {
   getComedianSupabaseClient,
   getErrorMessage,
-  isComedianSupabaseConfigured,
+  isComedianDemoMode,
+  loadActBySlug,
+  loadThreadsForAct,
 } from "@/lib/comedians/supabase";
-import {
-  type ActRow,
-  type ComedianAct,
-  type ForumPost,
-  type PostRow,
-  type ThreadRow,
-  type ThreadWithPosts,
-  mapAct,
-  mapPost,
-  mapThread,
-} from "@/lib/comedians/types";
+import { type ComedianAct, type ThreadWithPosts } from "@/lib/comedians/types";
 import type { Session } from "@supabase/supabase-js";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-
-const ACT_SELECT =
-  "id,slug,name,role,bio,image_url,clip_status,forum_enabled,links,wrc_history,event_types";
-const THREAD_SELECT =
-  "id,act_id,author_name,title,body,status,created_at,updated_at";
-const POST_SELECT =
-  "id,thread_id,author_name,body,status,created_at,updated_at";
 
 export default function ComedianForumPage() {
   const router = useRouter();
@@ -43,10 +28,14 @@ export default function ComedianForumPage() {
   const [threadBody, setThreadBody] = useState("");
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
 
-  const supabase = useMemo(() => getComedianSupabaseClient(), []);
+  const isDemoMode = isComedianDemoMode();
+  const supabase = useMemo(
+    () => (isDemoMode ? null : getComedianSupabaseClient()),
+    [isDemoMode]
+  );
 
   const loadForum = useCallback(async () => {
-    if (!supabase || !slug) {
+    if (!slug) {
       return;
     }
 
@@ -54,72 +43,25 @@ export default function ComedianForumPage() {
     setError(null);
 
     try {
-      const { data: actData, error: actError } = await supabase
-        .from("acts")
-        .select(ACT_SELECT)
-        .eq("slug", slug)
-        .eq("is_visible", true)
-        .eq("forum_enabled", true)
-        .maybeSingle();
-
-      if (actError) {
-        throw actError;
-      }
-
-      if (!actData) {
+      const nextAct = await loadActBySlug(slug);
+      if (!nextAct) {
         setAct(null);
         setThreads([]);
         return;
       }
 
-      const mappedAct = mapAct(actData as ActRow);
-      setAct(mappedAct);
-
-      const { data: threadData, error: threadError } = await supabase
-        .from("act_forum_threads")
-        .select(THREAD_SELECT)
-        .eq("act_id", mappedAct.id)
-        .order("created_at", { ascending: false });
-
-      if (threadError) {
-        throw threadError;
-      }
-
-      const mappedThreads = ((threadData ?? []) as ThreadRow[]).map(mapThread);
-      const threadIds = mappedThreads.map((thread) => thread.id);
-      let mappedPosts: ForumPost[] = [];
-
-      if (threadIds.length > 0) {
-        const { data: postData, error: postError } = await supabase
-          .from("act_forum_posts")
-          .select(POST_SELECT)
-          .in("thread_id", threadIds)
-          .order("created_at", { ascending: true });
-
-        if (postError) {
-          throw postError;
-        }
-
-        mappedPosts = ((postData ?? []) as PostRow[]).map(mapPost);
-      }
-
-      setThreads(
-        mappedThreads.map((thread) => ({
-          ...thread,
-          posts: mappedPosts.filter((post) => post.threadId === thread.id),
-        }))
-      );
+      setAct(nextAct);
+      setThreads(await loadThreadsForAct(nextAct.id));
     } catch (loadError) {
       setError(getErrorMessage(loadError));
     } finally {
       setIsLoading(false);
     }
-  }, [slug, supabase]);
+  }, [slug]);
 
   useEffect(() => {
-    if (!supabase) {
-      setIsLoading(false);
-      setError("Comedian forums need Supabase public env vars.");
+    if (!supabase || isDemoMode) {
+      setSession(null);
       return;
     }
 
@@ -131,7 +73,7 @@ export default function ComedianForumPage() {
     });
 
     return () => subscription.unsubscribe();
-  }, [supabase]);
+  }, [isDemoMode, supabase]);
 
   useEffect(() => {
     loadForum();
@@ -141,7 +83,7 @@ export default function ComedianForumPage() {
     let isActive = true;
 
     async function loadModerationState() {
-      if (!supabase || !act || !session) {
+      if (isDemoMode || !supabase || !act || !session) {
         setCanModerate(false);
         return;
       }
@@ -162,7 +104,7 @@ export default function ComedianForumPage() {
     return () => {
       isActive = false;
     };
-  }, [act, session, supabase]);
+  }, [act, isDemoMode, session, supabase]);
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -317,11 +259,7 @@ export default function ComedianForumPage() {
       </Head>
 
       <main className="min-h-screen bg-[#f7f2e8] text-[#111111]">
-        {!isComedianSupabaseConfigured() ? (
-          <ForumShell>
-            <Notice text="Comedian forums need NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY." />
-          </ForumShell>
-        ) : isLoading ? (
+        {isLoading ? (
           <ForumShell>
             <Notice text="Loading forum..." />
           </ForumShell>
@@ -360,6 +298,11 @@ export default function ComedianForumPage() {
             </section>
 
             <section className="px-5 py-12 sm:px-8 lg:px-10">
+              {isDemoMode ? (
+                <div className="mx-auto mb-5 max-w-6xl">
+                  <DemoBanner />
+                </div>
+              ) : null}
               <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[0.72fr_1.28fr]">
                 <aside className="space-y-5">
                   <div className="rounded-[8px] border border-black/10 bg-white p-5 shadow-sm">
@@ -409,21 +352,23 @@ export default function ComedianForumPage() {
                     </div>
                   ) : null}
 
-                  <AuthPanel
-                    email={email}
-                    isSaving={isSaving}
-                    session={session}
-                    onEmailChange={setEmail}
-                    onSignIn={signIn}
-                    onSignOut={signOut}
-                  />
+                  {!isDemoMode ? (
+                    <AuthPanel
+                      email={email}
+                      isSaving={isSaving}
+                      session={session}
+                      onEmailChange={setEmail}
+                      onSignIn={signIn}
+                      onSignOut={signOut}
+                    />
+                  ) : null}
                 </aside>
 
                 <section className="space-y-5">
                   {error ? <Notice text={error} tone="error" /> : null}
                   {notice ? <Notice text={notice} /> : null}
 
-                  {session ? (
+                  {session && !isDemoMode ? (
                     <form
                       onSubmit={createThread}
                       className="rounded-[8px] border border-black/10 bg-white p-5 shadow-sm"
@@ -471,10 +416,10 @@ export default function ComedianForumPage() {
                       threads.map((thread) => (
                         <ThreadCard
                           key={thread.id}
-                          canModerate={canModerate}
+                          canModerate={!isDemoMode && canModerate}
                           disabled={isSaving}
                           replyDraft={replyDrafts[thread.id] ?? ""}
-                          session={session}
+                          session={isDemoMode ? null : session}
                           thread={thread}
                           onDraftChange={(value) =>
                             setReplyDrafts((current) => ({
@@ -509,6 +454,14 @@ function ForumShell({ children }: { children: React.ReactNode }) {
         <div className="mt-6">{children}</div>
       </div>
     </section>
+  );
+}
+
+function DemoBanner() {
+  return (
+    <div className="rounded-[8px] border border-[#ffc626]/40 bg-[#ffc626] px-4 py-3 text-sm font-black text-black">
+      Demo data — connect Supabase for live forums.
+    </div>
   );
 }
 

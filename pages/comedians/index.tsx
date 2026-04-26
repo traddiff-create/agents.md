@@ -1,52 +1,42 @@
 import {
-  getComedianSupabaseClient,
-  isComedianSupabaseConfigured,
+  getErrorMessage,
+  isComedianDemoMode,
+  loadActs,
 } from "@/lib/comedians/supabase";
-import { type ActRow, type ComedianAct, mapAct } from "@/lib/comedians/types";
+import { type ComedianAct } from "@/lib/comedians/types";
 import Head from "next/head";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-
-const ACT_SELECT =
-  "id,slug,name,role,bio,image_url,clip_status,forum_enabled,links,wrc_history,event_types";
 
 export default function ComediansPage() {
   const [acts, setActs] = useState<ComedianAct[]>([]);
   const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const isDemoMode = isComedianDemoMode();
 
   useEffect(() => {
     let isActive = true;
 
-    async function loadActs() {
-      const supabase = getComedianSupabaseClient();
-      if (!supabase) {
-        setIsLoading(false);
-        setError("Comedian forums need Supabase public env vars.");
-        return;
+    async function fetchActs() {
+      try {
+        const nextActs = await loadActs();
+        if (isActive) {
+          setActs(nextActs);
+          setError(null);
+        }
+      } catch (loadError) {
+        if (isActive) {
+          setError(getErrorMessage(loadError));
+        }
+      } finally {
+        if (isActive) {
+          setIsLoading(false);
+        }
       }
-
-      const { data, error: fetchError } = await supabase
-        .from("acts")
-        .select(ACT_SELECT)
-        .eq("is_visible", true)
-        .eq("forum_enabled", true)
-        .order("name", { ascending: true });
-
-      if (!isActive) {
-        return;
-      }
-
-      if (fetchError) {
-        setError(fetchError.message);
-      } else {
-        setActs(((data ?? []) as ActRow[]).map(mapAct));
-      }
-      setIsLoading(false);
     }
 
-    loadActs();
+    fetchActs();
     return () => {
       isActive = false;
     };
@@ -110,9 +100,8 @@ export default function ComediansPage() {
 
         <section className="px-5 py-12 sm:px-8 lg:px-10">
           <div className="mx-auto max-w-6xl">
-            {!isComedianSupabaseConfigured() ? (
-              <ForumNotice text="Comedian forums need NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY." />
-            ) : isLoading ? (
+            {isDemoMode ? <DemoBanner /> : null}
+            {isLoading ? (
               <ForumNotice text="Loading comedian forums..." />
             ) : error ? (
               <ForumNotice text={error} />
@@ -159,6 +148,14 @@ export default function ComediansPage() {
         </section>
       </main>
     </>
+  );
+}
+
+function DemoBanner() {
+  return (
+    <div className="mb-5 rounded-[8px] border border-[#ffc626]/40 bg-[#ffc626] px-4 py-3 text-sm font-black text-black">
+      Demo data — connect Supabase for live forums.
+    </div>
   );
 }
 

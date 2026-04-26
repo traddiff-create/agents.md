@@ -21,8 +21,9 @@ export default async function handler(
   try {
     return res.status(200).json({ orders: await fetchActiveOrders() });
   } catch (error) {
+    console.error("[silent-ordering] staff orders API error", error);
     if (error instanceof OrderingApiError) {
-      return res.status(error.statusCode).json({ error: error.message });
+      return res.status(error.statusCode).json({ error: error.publicMessage });
     }
     return res.status(500).json({ error: "Could not fetch orders." });
   }

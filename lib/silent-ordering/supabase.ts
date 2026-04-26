@@ -59,10 +59,19 @@ type DrinkOrderItemRow = {
 
 export class OrderingApiError extends Error {
   statusCode: number;
+  publicMessage: string;
+  cause?: unknown;
 
-  constructor(statusCode: number, message: string) {
-    super(message);
+  constructor(
+    statusCode: number,
+    publicMessage: string,
+    options: { internalMessage?: string; cause?: unknown } = {}
+  ) {
+    super(options.internalMessage ?? publicMessage);
+    this.name = "OrderingApiError";
     this.statusCode = statusCode;
+    this.publicMessage = publicMessage;
+    this.cause = options.cause;
   }
 }
 
@@ -70,6 +79,8 @@ const ORDER_SELECT =
   "id,venue_table_id,table_code,table_number,table_label,note,status,total_cents,claimed_by,placed_at,claimed_at,delivered_at,cancelled_at";
 const ITEM_SELECT =
   "id,order_id,drink_menu_item_id,drink_name,quantity,unit_price_cents,line_total_cents";
+
+let hasWarnedMissingSupabaseConfig = false;
 
 const demoTables: TableInfo[] = [
   {
@@ -184,9 +195,21 @@ function getSupabaseConfig() {
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!url || !serviceRoleKey) {
+    const internalMessage =
+      "Silent ordering is not configured. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.";
+    if (!hasWarnedMissingSupabaseConfig) {
+      console.error("[silent-ordering] missing Supabase config", {
+        hasSupabaseUrl: Boolean(url),
+        hasServiceRoleKey: Boolean(serviceRoleKey),
+        message: internalMessage,
+      });
+      hasWarnedMissingSupabaseConfig = true;
+    }
+
     throw new OrderingApiError(
       500,
-      "Silent ordering is not configured. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY."
+      "Silent ordering is not configured.",
+      { internalMessage }
     );
   }
 
@@ -202,22 +225,52 @@ async function supabaseRequest<T>(
   init: RequestInit & { headers?: Record<string, string> } = {}
 ): Promise<T> {
   const { url, serviceRoleKey } = getSupabaseConfig();
-  const response = await fetch(`${url}${path}`, {
-    ...init,
-    headers: {
-      apikey: serviceRoleKey,
-      Authorization: `Bearer ${serviceRoleKey}`,
-      "Content-Type": "application/json",
-      ...(init.headers ?? {}),
-    },
-  });
+  let response: Response;
+
+  try {
+    response = await fetch(`${url}${path}`, {
+      ...init,
+      headers: {
+        apikey: serviceRoleKey,
+        Authorization: `Bearer ${serviceRoleKey}`,
+        "Content-Type": "application/json",
+        ...(init.headers ?? {}),
+      },
+    });
+  } catch (error) {
+    console.error("[silent-ordering] Supabase network error", {
+      path,
+      error,
+    });
+    throw new OrderingApiError(
+      502,
+      "Silent ordering is temporarily unavailable.",
+      {
+        internalMessage: "Supabase request failed before receiving a response.",
+        cause: error,
+      }
+    );
+  }
 
   const body = await response.text();
 
   if (!response.ok) {
+    const publicMessage =
+      response.status >= 500
+        ? "Silent ordering is temporarily unavailable."
+        : "Silent ordering request failed.";
+    console.error("[silent-ordering] Supabase response error", {
+      status: response.status,
+      path,
+      body,
+    });
     throw new OrderingApiError(
-      response.status,
-      body || "Supabase request failed."
+      response.status >= 500 ? 502 : response.status,
+      publicMessage,
+      {
+        internalMessage: body || "Supabase request failed.",
+        cause: body,
+      }
     );
   }
 
@@ -350,7 +403,9 @@ function normalizeItems(items: OrderInputItem[]) {
 
   for (const item of items) {
     if (typeof item.drinkId !== "string") {
-      throw new OrderingApiError(400, "Invalid drink item.");
+      throw new OrderingApiError(400, "Invalid drink item.", {
+        internalMessage: "Invalid drink item.",
+      });
     }
 
     const quantity = Number(item.quantity);
@@ -363,9 +418,11 @@ function normalizeItems(items: OrderInputItem[]) {
 
   const normalized = Array.from(quantities, ([drinkId, quantity]) => {
     if (quantity > MAX_ITEM_QUANTITY) {
+      const message = `Maximum quantity is ${MAX_ITEM_QUANTITY} per drink.`;
       throw new OrderingApiError(
         400,
-        `Maximum quantity is ${MAX_ITEM_QUANTITY} per drink.`
+        message,
+        { internalMessage: message }
       );
     }
 
@@ -373,7 +430,9 @@ function normalizeItems(items: OrderInputItem[]) {
   });
 
   if (normalized.length === 0) {
-    throw new OrderingApiError(400, "Select at least one drink.");
+    throw new OrderingApiError(400, "Select at least one drink.", {
+      internalMessage: "Select at least one drink.",
+    });
   }
 
   return normalized;
@@ -392,14 +451,18 @@ export async function createDrinkOrder({
 }): Promise<DrinkOrder> {
   const cleanNote = note.trim();
   if (cleanNote.length > MAX_NOTE_LENGTH) {
+    const message = `Notes must be ${MAX_NOTE_LENGTH} characters or fewer.`;
     throw new OrderingApiError(
       400,
-      `Notes must be ${MAX_NOTE_LENGTH} characters or fewer.`
+      message,
+      { internalMessage: message }
     );
   }
 
   if (!validateIdempotencyKey(idempotencyKey)) {
-    throw new OrderingApiError(400, "Invalid order token.");
+    throw new OrderingApiError(400, "Invalid order token.", {
+      internalMessage: "Invalid order token.",
+    });
   }
 
   const normalized = normalizeItems(items);
@@ -447,7 +510,9 @@ function createDemoDrinkOrder({
     (candidate) => candidate.tableCode === tableCode
   );
   if (!table) {
-    throw new OrderingApiError(404, "Table QR code is not active.");
+    throw new OrderingApiError(404, "Table QR code is not active.", {
+      internalMessage: "Table QR code is not active.",
+    });
   }
 
   const state = demoState();
@@ -467,7 +532,9 @@ function createDemoDrinkOrder({
   const orderItems = items.map((item) => {
     const drink = drinksById.get(item.drinkId);
     if (!drink) {
-      throw new OrderingApiError(400, "One or more drinks are unavailable.");
+      throw new OrderingApiError(400, "One or more drinks are unavailable.", {
+        internalMessage: "One or more drinks are unavailable.",
+      });
     }
 
     return {
@@ -582,7 +649,9 @@ export async function updateOrderStatus({
   status: OrderStatus;
 }): Promise<DrinkOrder> {
   if (!["claimed", "delivered", "cancelled"].includes(status)) {
-    throw new OrderingApiError(400, "Unsupported order status.");
+    throw new OrderingApiError(400, "Unsupported order status.", {
+      internalMessage: "Unsupported order status.",
+    });
   }
 
   if (isDemoOrderingEnabled()) {
@@ -591,7 +660,9 @@ export async function updateOrderStatus({
 
   const existingOrder = await fetchOrderById(id);
   if (!existingOrder) {
-    throw new OrderingApiError(404, "Order not found.");
+    throw new OrderingApiError(404, "Order not found.", {
+      internalMessage: "Order not found.",
+    });
   }
 
   assertStatusTransition(existingOrder.status, status);
@@ -629,7 +700,9 @@ export async function updateOrderStatus({
   );
 
   if (!rows[0]) {
-    throw new OrderingApiError(404, "Order not found.");
+    throw new OrderingApiError(404, "Order not found.", {
+      internalMessage: "Order not found.",
+    });
   }
 
   const itemsByOrder = await fetchItemsForOrders([rows[0].id]);
@@ -642,9 +715,11 @@ function assertStatusTransition(current: OrderStatus, next: OrderStatus) {
     (current === "claimed" && (next === "delivered" || next === "cancelled"));
 
   if (!allowed) {
+    const message = `Cannot move order from ${current} to ${next}.`;
     throw new OrderingApiError(
       409,
-      `Cannot move order from ${current} to ${next}.`
+      message,
+      { internalMessage: message }
     );
   }
 }
@@ -659,7 +734,9 @@ function updateDemoOrderStatus({
   const state = demoState();
   const index = state.orders.findIndex((order) => order.id === id);
   if (index === -1) {
-    throw new OrderingApiError(404, "Order not found.");
+    throw new OrderingApiError(404, "Order not found.", {
+      internalMessage: "Order not found.",
+    });
   }
 
   const order = state.orders[index];

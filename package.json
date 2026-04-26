@@ -6,7 +6,8 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "design:lint": "node scripts/design-lint.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.104.1",

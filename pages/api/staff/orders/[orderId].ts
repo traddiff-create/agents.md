@@ -36,8 +36,9 @@ export default async function handler(
     const order = await updateOrderStatus({ id: orderId, status });
     return res.status(200).json({ order });
   } catch (error) {
+    console.error("[silent-ordering] staff order status API error", error);
     if (error instanceof OrderingApiError) {
-      return res.status(error.statusCode).json({ error: error.message });
+      return res.status(error.statusCode).json({ error: error.publicMessage });
     }
     return res.status(500).json({ error: "Could not update order." });
   }
