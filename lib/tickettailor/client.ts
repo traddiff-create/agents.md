@@ -113,39 +113,74 @@ export async function getTicketTailorShowsPayload({
 }
 
 async function fetchLiveShows(limit: number) {
-  const data = await fetchTicketTailorEvents(limit, true).catch((error) => {
+  const showLimit = clampLimit(limit, 100);
+  const data = await fetchTicketTailorEvents(showLimit, true).catch((error) => {
     if (
       error instanceof TicketTailorFetchError &&
       (error.statusCode === 400 || error.statusCode === 422)
     ) {
-      return fetchTicketTailorEvents(limit, false);
+      return fetchTicketTailorEvents(showLimit, false);
     }
 
     throw error;
   });
-  const now = Date.now();
 
-  return data
-    .filter(isPublishedEvent)
-    .map(normalizeTicketTailorEvent)
-    .filter((show): show is TicketTailorShow => Boolean(show))
-    .filter((show) => new Date(show.startIso).getTime() >= now)
-    .sort(
-      (left, right) =>
-        new Date(left.startIso).getTime() - new Date(right.startIso).getTime()
-    )
-    .slice(0, clampLimit(limit, 100));
+  return normalizeUpcomingShows(data).slice(0, showLimit);
 }
 
 async function fetchTicketTailorEvents(limit: number, includeFilters: boolean) {
+  const events: unknown[] = [];
+  const pageLimit = includeFilters ? clampLimit(Math.max(limit, 25), 100) : 100;
+  let startingAfter: string | null = null;
+
+  for (let page = 0; page < 10; page += 1) {
+    const url = buildTicketTailorEventsURL(
+      pageLimit,
+      includeFilters,
+      startingAfter
+    );
+    const payload = await fetchTicketTailorEventsPage(url);
+    const data = Array.isArray(payload?.data) ? payload.data : [];
+    if (data.length === 0) {
+      break;
+    }
+
+    events.push(...data);
+
+    if (normalizeUpcomingShows(events).length >= limit) {
+      break;
+    }
+
+    const lastEvent = asRecord(data[data.length - 1]);
+    startingAfter = readString(lastEvent, "id");
+    if (!startingAfter) {
+      break;
+    }
+  }
+
+  return events;
+}
+
+function buildTicketTailorEventsURL(
+  limit: number,
+  includeFilters: boolean,
+  startingAfter: string | null
+) {
   const url = new URL(`${TICKETTAILOR_BASE_URL}/events`);
-  url.searchParams.set("limit", String(clampLimit(limit, 100)));
+  url.searchParams.set("limit", String(limit));
+  if (startingAfter) {
+    url.searchParams.set("starting_after", startingAfter);
+  }
 
   if (includeFilters) {
     url.searchParams.set("sort", "date");
     url.searchParams.set("status", "published");
   }
 
+  return url;
+}
+
+async function fetchTicketTailorEventsPage(url: URL) {
   const response = await fetch(url, {
     headers: {
       Accept: "application/json",
@@ -159,8 +194,21 @@ async function fetchTicketTailorEvents(limit: number, includeFilters: boolean) {
     throw new TicketTailorFetchError(response.status);
   }
 
-  const payload = asRecord(await response.json());
-  return Array.isArray(payload?.data) ? payload.data : [];
+  return asRecord(await response.json());
+}
+
+function normalizeUpcomingShows(data: unknown[]) {
+  const now = Date.now();
+
+  return data
+    .filter(isPublishedEvent)
+    .map(normalizeTicketTailorEvent)
+    .filter((show): show is TicketTailorShow => Boolean(show))
+    .filter((show) => new Date(show.startIso).getTime() >= now)
+    .sort(
+      (left, right) =>
+        new Date(left.startIso).getTime() - new Date(right.startIso).getTime()
+    );
 }
 
 class TicketTailorFetchError extends Error {

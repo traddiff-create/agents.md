@@ -74,31 +74,31 @@ const ITEM_SELECT =
 const demoTables: TableInfo[] = [
   {
     id: "00000000-0000-4000-8000-000000000101",
-    tableCode: "wrc-t01-a8k2",
+    tableCode: "demo-t01-local",
     tableNumber: 1,
     label: "Table 1",
   },
   {
     id: "00000000-0000-4000-8000-000000000102",
-    tableCode: "wrc-t02-f4m7",
+    tableCode: "demo-t02-local",
     tableNumber: 2,
     label: "Table 2",
   },
   {
     id: "00000000-0000-4000-8000-000000000103",
-    tableCode: "wrc-t03-j9p1",
+    tableCode: "demo-t03-local",
     tableNumber: 3,
     label: "Table 3",
   },
   {
     id: "00000000-0000-4000-8000-000000000104",
-    tableCode: "wrc-t04-r6x5",
+    tableCode: "demo-t04-local",
     tableNumber: 4,
     label: "Table 4",
   },
   {
     id: "00000000-0000-4000-8000-000000000199",
-    tableCode: "wrc-bar-n3q8",
+    tableCode: "demo-bar-local",
     tableNumber: 99,
     label: "Bar Rail",
   },

@@ -22,7 +22,7 @@ pnpm run dev
 Open:
 
 - Public site: `http://localhost:3000`
-- Guest drink ordering demo: `http://localhost:3000/order/wrc-t01-a8k2`
+- Guest drink ordering demo: `http://localhost:3000/order/demo-t01-local`
 - Staff order dashboard: `http://localhost:3000/staff/orders`
 
 Do not run `pnpm build` during agent sessions. Use the dev server for browser
@@ -51,17 +51,20 @@ Routes:
 - `/api/staff/login` and `/api/staff/logout`
 - `/api/staff/orders` and `/api/staff/orders/[orderId]`
 
-Demo table codes:
+Local-only demo table codes:
 
-- `wrc-t01-a8k2`
-- `wrc-t02-f4m7`
-- `wrc-t03-j9p1`
-- `wrc-t04-r6x5`
-- `wrc-bar-n3q8`
+- `demo-t01-local`
+- `demo-t02-local`
+- `demo-t03-local`
+- `demo-t04-local`
+- `demo-bar-local`
 
 When Supabase credentials are not configured in development, the app
 automatically uses an in-memory demo store with seeded WRC tables and drinks.
 Leave the staff PIN blank in demo mode.
+
+Production QR codes are generated per environment through the Supabase table-code
+rotation RPCs in `wrcapp/supabase/migrations`; do not reuse local demo codes.
 
 For production-like local testing, copy `.env.local.example` to `.env.local` and
 set the required Supabase and staff session values.

@@ -12,7 +12,7 @@ integration in this MVP.
 Guest route:
 
 - `/order/[tableCode]`
-- Table code is opaque and non-guessable, for example `wrc-t01-a8k2`.
+- Table code is opaque and non-guessable; local demos use `demo-t01-local`.
 - The server validates the table code before exposing the drink menu.
 - The page rejects empty carts, quantities over 12 per drink, invalid drinks,
   invalid table codes, and notes longer than 160 characters.
@@ -52,7 +52,7 @@ dashboard in demo mode.
 
 Demo URLs:
 
-- Guest: `http://localhost:3000/order/wrc-t01-a8k2`
+- Guest: `http://localhost:3000/order/demo-t01-local`
 - Staff: `http://localhost:3000/staff/orders`
 
 ## Production Data Path
@@ -104,7 +104,7 @@ pnpm run dev
 
 Manual demo checks:
 
-- Open `/order/wrc-t01-a8k2`.
+- Open `/order/demo-t01-local`.
 - Add drinks and submit.
 - Open `/staff/orders`.
 - In demo mode, leave PIN blank and open the queue.
