@@ -242,7 +242,7 @@ export default function Home({ initialShowsPayload }: HomeProps) {
         />
       </Head>
 
-      <main className="min-h-screen bg-[#080808] text-white">
+      <main className="min-h-screen bg-wrc-background text-white">
         <SiteNav />
         <Hero featuredShow={featuredShow} />
         <AppExperience featuredShow={featuredShow} />
@@ -260,10 +260,10 @@ export default function Home({ initialShowsPayload }: HomeProps) {
 
 function SiteNav() {
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#080808]/92 backdrop-blur">
+    <header className="sticky top-0 z-50 border-b border-white/10 bg-wrc-background/92 backdrop-blur">
       <nav className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
         <a href="#" className="group inline-flex items-center gap-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-[8px] bg-[#f64e1d] text-sm font-black text-white">
+          <span className="flex h-9 w-9 items-center justify-center rounded-[8px] bg-wrc-primary text-sm font-black text-white">
             W
           </span>
           <span>
@@ -292,7 +292,7 @@ function SiteNav() {
         </div>
         <a
           href={`/order/${demoTableCode}`}
-          className="inline-flex min-h-10 items-center justify-center rounded-[8px] bg-white px-4 text-sm font-black text-[#080808]"
+          className="inline-flex min-h-10 items-center justify-center rounded-[8px] bg-white px-4 text-sm font-black text-wrc-background"
         >
           Table Order
         </a>
@@ -303,7 +303,7 @@ function SiteNav() {
 
 function Hero({ featuredShow }: { featuredShow: TicketTailorShow | null }) {
   return (
-    <section className="relative isolate overflow-hidden bg-[#080808]">
+    <section className="relative isolate overflow-hidden bg-wrc-background">
       <img
         src="/wrc/stage-wide.webp"
         alt="Comedian performing at West River Comedy Club"
@@ -312,7 +312,7 @@ function Hero({ featuredShow }: { featuredShow: TicketTailorShow | null }) {
       <div className="absolute inset-0 bg-black/72" />
       <div className="relative mx-auto grid min-h-[72svh] max-w-7xl gap-10 px-5 py-10 sm:px-8 lg:grid-cols-[1fr_400px] lg:items-end lg:px-10 lg:py-12">
         <div className="max-w-4xl">
-          <p className="text-sm font-black uppercase text-[#ffc626]">
+          <p className="text-sm font-black uppercase text-wrc-secondary">
             West River Comedy Club
           </p>
           <h1 className="mt-4 text-5xl font-black leading-[1.02] sm:text-6xl lg:text-7xl">
@@ -325,7 +325,7 @@ function Hero({ featuredShow }: { featuredShow: TicketTailorShow | null }) {
           <div className="mt-8 flex flex-wrap gap-3">
             <a
               href="#app"
-              className="inline-flex min-h-11 items-center justify-center rounded-[8px] bg-[#f64e1d] px-5 text-sm font-black text-white"
+              className="inline-flex min-h-11 items-center justify-center rounded-[8px] bg-wrc-primary px-5 text-sm font-black text-white"
             >
               View App Flow
             </a>
@@ -377,8 +377,8 @@ function HeroShowCard({
   featuredShow: TicketTailorShow | null;
 }) {
   return (
-    <aside className="hidden w-full rounded-[8px] border border-white/14 bg-[#1c1c1e]/92 p-4 shadow-2xl lg:block">
-      <div className="overflow-hidden rounded-[8px] border border-white/10 bg-[#080808]">
+    <aside className="hidden w-full rounded-[8px] border border-white/14 bg-wrc-surface/92 p-4 shadow-2xl lg:block">
+      <div className="overflow-hidden rounded-[8px] border border-white/10 bg-wrc-background">
         <div className="relative aspect-[16/10]">
           <img
             src={featuredShow?.imageUrl || "/wrc/show-room.webp"}
@@ -391,7 +391,7 @@ function HeroShowCard({
           />
           <div className="absolute inset-0 bg-black/42" />
           <div className="absolute bottom-4 left-4 right-4">
-            <p className="text-xs font-black uppercase text-[#ffc626]">
+            <p className="text-xs font-black uppercase text-wrc-secondary">
               {featuredShow
                 ? `${featuredShow.compactDateLabel} at ${featuredShow.timeLabel}`
                 : "Tonight at 8:00"}
@@ -412,7 +412,7 @@ function HeroShowCard({
             href={featuredShow?.ticketTailorUrl ?? "#shows"}
             target={featuredShow ? "_blank" : undefined}
             rel={featuredShow ? "noreferrer" : undefined}
-            className="inline-flex min-h-12 items-center justify-center rounded-[8px] bg-[#f64e1d] px-5 text-sm font-black text-white"
+            className="inline-flex min-h-12 items-center justify-center rounded-[8px] bg-wrc-primary px-5 text-sm font-black text-white"
           >
             {featuredShow ? "Get Tickets" : "See Shows"}
           </a>
@@ -434,7 +434,7 @@ function AppExperience({
     >
       <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1fr_420px] lg:items-start">
         <div>
-          <p className="text-sm font-black uppercase text-[#ffc626]">
+          <p className="text-sm font-black uppercase text-wrc-secondary">
             Product Surface
           </p>
           <h2 className="mt-3 max-w-4xl text-3xl font-black leading-tight sm:text-5xl">
@@ -466,7 +466,7 @@ function FeatureCard({ feature }: { feature: Feature }) {
       <p className="mt-3 text-sm leading-6 text-white/66">
         {feature.description}
       </p>
-      <p className="mt-4 text-sm font-black text-[#ffc626]">
+      <p className="mt-4 text-sm font-black text-wrc-secondary">
         {feature.detail}
       </p>
     </article>
@@ -486,7 +486,7 @@ function AppPhonePreview({
             <p className="text-xs font-bold text-white/46">WRC Comedy</p>
             <h3 className="text-xl font-black">Shows</h3>
           </div>
-          <span className="rounded-[8px] bg-[#f64e1d] px-3 py-2 text-xs font-black">
+          <span className="rounded-[8px] bg-wrc-primary px-3 py-2 text-xs font-black">
             Live
           </span>
         </div>
@@ -504,7 +504,7 @@ function AppPhonePreview({
             />
             <div className="absolute inset-0 bg-black/48" />
             <div className="absolute bottom-4 left-4 right-4">
-              <p className="text-xs font-black uppercase text-[#ffc626]">
+              <p className="text-xs font-black uppercase text-wrc-secondary">
                 {featuredShow
                   ? `${featuredShow.compactDateLabel} at ${featuredShow.timeLabel}`
                   : "Tonight at 8:00"}
@@ -541,7 +541,7 @@ function AppPhonePreview({
                       {tab.text}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-[8px] bg-[#ffc626] px-2 py-1 text-[11px] font-black text-[#080808]">
+                  <span className="shrink-0 rounded-[8px] bg-wrc-secondary px-2 py-1 text-[11px] font-black text-wrc-background">
                     {tab.status}
                   </span>
                 </div>
@@ -623,7 +623,7 @@ function ShowCard({ show }: { show: TicketTailorShow }) {
           <span className="rounded-[8px] bg-white px-3 py-2 text-xs font-black uppercase text-[#111111]">
             {show.eventTypeLabel}
           </span>
-          <span className="rounded-[8px] bg-[#ffc626] px-3 py-2 text-xs font-black uppercase text-[#111111]">
+          <span className="rounded-[8px] bg-wrc-secondary px-3 py-2 text-xs font-black uppercase text-[#111111]">
             {show.ageBadgeLabel}
           </span>
         </div>
@@ -648,7 +648,7 @@ function ShowCard({ show }: { show: TicketTailorShow }) {
             className={`rounded-[8px] px-3 py-2 text-xs font-black uppercase ${
               show.isSoldOut
                 ? "bg-[#111111] text-white"
-                : "bg-[#f64e1d] text-white"
+                : "bg-wrc-primary text-white"
             }`}
           >
             {show.isSoldOut ? "Waitlist" : "Tickets Available"}
@@ -669,10 +669,10 @@ function ShowCard({ show }: { show: TicketTailorShow }) {
 
 function AudienceLanes() {
   return (
-    <section className="bg-[#080808] px-5 py-16 sm:px-8 lg:px-10">
+    <section className="bg-wrc-background px-5 py-16 sm:px-8 lg:px-10">
       <div className="mx-auto max-w-7xl">
         <div className="max-w-3xl">
-          <p className="text-sm font-black uppercase text-[#ffc626]">
+          <p className="text-sm font-black uppercase text-wrc-secondary">
             Designed For The Room
           </p>
           <h2 className="mt-3 text-3xl font-black leading-tight sm:text-5xl">
@@ -693,7 +693,7 @@ function AudienceLanes() {
                 {lane.rows.map((row) => (
                   <p
                     key={row}
-                    className="rounded-[8px] bg-[#282626] px-4 py-3 text-sm font-bold text-white/78"
+                    className="rounded-[8px] bg-wrc-surface-elevated px-4 py-3 text-sm font-bold text-white/78"
                   >
                     {row}
                   </p>
@@ -719,7 +719,7 @@ function SilentOrdering({
     >
       <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.88fr_1.12fr] lg:items-start">
         <div>
-          <p className="text-sm font-black uppercase text-[#ffc626]">
+          <p className="text-sm font-black uppercase text-wrc-secondary">
             Silent Ordering
           </p>
           <h2 className="mt-3 text-3xl font-black leading-tight sm:text-5xl">
@@ -732,7 +732,7 @@ function SilentOrdering({
           <div className="mt-8 flex flex-wrap gap-3">
             <a
               href={`/order/${demoTableCode}`}
-              className="inline-flex min-h-11 items-center justify-center rounded-[8px] bg-[#f64e1d] px-5 text-sm font-black text-white"
+              className="inline-flex min-h-11 items-center justify-center rounded-[8px] bg-wrc-primary px-5 text-sm font-black text-white"
             >
               Try Guest Order
             </a>
@@ -747,7 +747,7 @@ function SilentOrdering({
 
         <div className="grid gap-4 md:grid-cols-2">
           <div className="rounded-[8px] border border-white/10 bg-white/[0.06] p-5">
-            <p className="text-sm font-black text-[#ffc626]">Guest QR</p>
+            <p className="text-sm font-black text-wrc-secondary">Guest QR</p>
             <h3 className="mt-2 text-2xl font-black">Table order</h3>
             <div className="mt-5 space-y-3">
               <PhoneRow title="Table" value={demoTableCode} />
@@ -756,14 +756,14 @@ function SilentOrdering({
                 value={featuredShow?.title ?? "WRC Showcase"}
               />
               <PhoneRow title="Payment" value="Handled by staff" />
-              <div className="rounded-[8px] bg-[#f64e1d] p-4 text-center text-sm font-black text-white">
+              <div className="rounded-[8px] bg-wrc-primary p-4 text-center text-sm font-black text-white">
                 Scan. Order. Screen down. Laugh first.
               </div>
             </div>
           </div>
 
           <div className="rounded-[8px] border border-white/10 bg-white/[0.06] p-5">
-            <p className="text-sm font-black text-[#ffc626]">Bar View</p>
+            <p className="text-sm font-black text-wrc-secondary">Bar View</p>
             <h3 className="mt-2 text-2xl font-black">Order queue</h3>
             <div className="mt-5 space-y-3">
               <OrderQueueRow table="Table 1" total="$24.00" status="New" />
@@ -787,12 +787,12 @@ function OrderQueueRow({
   status: string;
 }) {
   return (
-    <div className="grid grid-cols-[1fr_auto] gap-3 rounded-[8px] bg-[#080808] p-4">
+    <div className="grid grid-cols-[1fr_auto] gap-3 rounded-[8px] bg-wrc-background p-4">
       <div>
         <p className="font-black">{table}</p>
         <p className="mt-1 text-sm text-white/52">{status}</p>
       </div>
-      <p className="font-black text-[#ffc626]">{total}</p>
+      <p className="font-black text-wrc-secondary">{total}</p>
     </div>
   );
 }
@@ -831,7 +831,7 @@ function ShowEtiquette() {
                     <li key={rule} className="grid grid-cols-[10px_1fr] gap-3">
                       <span
                         aria-hidden
-                        className="mt-2 h-2 w-2 rounded-full bg-[#f64e1d]"
+                        className="mt-2 h-2 w-2 rounded-full bg-wrc-primary"
                       />
                       <span>{rule}</span>
                     </li>
@@ -842,8 +842,8 @@ function ShowEtiquette() {
           </ol>
         </div>
 
-        <div className="rounded-[8px] bg-[#080808] p-5 text-white">
-          <p className="text-sm font-black text-[#ffc626]">House Rules</p>
+        <div className="rounded-[8px] bg-wrc-background p-5 text-white">
+          <p className="text-sm font-black text-wrc-secondary">House Rules</p>
           <h3 className="mt-2 text-3xl font-black">Show Mode</h3>
           <div className="mt-5 space-y-3">
             <PhoneRow title="Phones" value="Away during sets" />
@@ -851,7 +851,7 @@ function ShowEtiquette() {
             <PhoneRow title="Heckling" value="No" />
             <PhoneRow title="Crowd work" value="Only when invited" />
           </div>
-          <p className="mt-5 rounded-[8px] bg-[#f64e1d] p-4 text-sm font-black text-white">
+          <p className="mt-5 rounded-[8px] bg-wrc-primary p-4 text-sm font-black text-white">
             Disruptive talking, heckling, or filming can lead to removal
             without refund.
           </p>
@@ -986,9 +986,9 @@ function ComedianForums() {
 
 function ContestFit() {
   return (
-    <section className="bg-[#080808] px-5 py-16 text-white sm:px-8 lg:px-10">
+    <section className="bg-wrc-background px-5 py-16 text-white sm:px-8 lg:px-10">
       <div className="mx-auto max-w-7xl">
-        <p className="text-sm font-black uppercase text-[#ffc626]">
+        <p className="text-sm font-black uppercase text-wrc-secondary">
           Prototype Scope
         </p>
         <h2 className="mt-3 max-w-4xl text-3xl font-black leading-tight sm:text-5xl">
@@ -1026,7 +1026,7 @@ function ContestFit() {
               key={title}
               className="rounded-[8px] border border-white/10 bg-white/[0.06] p-5"
             >
-              <p className="text-3xl font-black text-[#ffc626]">{score}</p>
+              <p className="text-3xl font-black text-wrc-secondary">{score}</p>
               <h3 className="mt-3 text-lg font-black">{title}</h3>
               <p className="mt-2 text-sm leading-6 text-white/64">{text}</p>
             </article>
