@@ -459,7 +459,7 @@ function ForumShell({ children }: { children: React.ReactNode }) {
 
 function DemoBanner() {
   return (
-    <div className="rounded-[8px] border border-[#ffc626]/40 bg-[#ffc626] px-4 py-3 text-sm font-black text-black">
+    <div className="rounded-[8px] border border-wrc-secondary/40 bg-wrc-secondary px-4 py-3 text-sm font-black text-black">
       Demo data — connect Supabase for live forums.
     </div>
   );
